@@ -1,0 +1,488 @@
+```html
+<!-- NAVIGATION -->
+<nav class="navigation">
+  <span class="brand">Task Management</span>
+
+  <div class="nav-links">
+    <a routerLink="/overview">Overview</a>
+    <a routerLink="/dashboard">Tasks</a>
+    <a routerLink="/admin/users" class="active">User Management</a>
+  </div>
+
+  <div class="nav-account">
+    <span>{{ currentUser()?.name }} · {{ currentUser()?.role }}</span>
+    <button type="button" class="logout-btn" (click)="logout()">
+      Logout
+    </button>
+  </div>
+</nav>
+
+<!-- USER MANAGEMENT -->
+<main class="admin-page">
+  <section class="directory-card">
+
+    <!-- PAGE HEADER -->
+    <header class="directory-header">
+      <div>
+        <h1>Directory &amp; Role Controls</h1>
+        <p>Manage registered users, account roles, and access.</p>
+      </div>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          class="create-btn"
+          (click)="openCreateUser()">
+          + Add User
+        </button>
+
+        <button
+          type="button"
+          class="refresh-btn"
+          (click)="loadUsers()">
+          Refresh List
+        </button>
+      </div>
+    </header>
+
+    <!-- STATISTICS -->
+    <div class="directory-stats">
+
+      <div class="stat-item">
+        <span>Total Users</span>
+        <strong>{{ totalUsers() }}</strong>
+      </div>
+
+      <div class="stat-item">
+        <span>Administrators</span>
+        <strong>{{ adminCount() }}</strong>
+      </div>
+
+      <div class="stat-item">
+        <span>Regular Users</span>
+        <strong>{{ regularUserCount() }}</strong>
+      </div>
+
+      <div class="stat-item">
+        <span>Disabled Accounts</span>
+        <strong>{{ disabledCount() }}</strong>
+      </div>
+
+    </div>
+
+    <!-- ALERT MESSAGES -->
+    @if (successMessage()) {
+      <div class="success-message">
+        {{ successMessage() }}
+      </div>
+    }
+
+    @if (errorMessage()) {
+      <div class="error-message">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    <!-- CREATE USER FORM -->
+    @if (showCreateForm()) {
+
+      <section class="create-user-section">
+
+        <div class="section-heading">
+          <div>
+            <h2>Create New User</h2>
+            <p>Add a new account to the directory.</p>
+          </div>
+        </div>
+
+        <form (ngSubmit)="createUser()">
+
+          <div class="create-form-grid">
+
+            <div class="form-group">
+              <label>Full Name</label>
+              <input
+                type="text"
+                name="newName"
+                [ngModel]="newName()"
+                (ngModelChange)="newName.set($event)"
+                placeholder="Enter full name"
+                required>
+            </div>
+
+            <div class="form-group">
+              <label>Email Address</label>
+              <input
+                type="email"
+                name="newEmail"
+                [ngModel]="newEmail()"
+                (ngModelChange)="newEmail.set($event)"
+                placeholder="Enter email address"
+                required>
+            </div>
+
+            <div class="form-group">
+              <label>Password</label>
+              <input
+                type="password"
+                name="newPassword"
+                [ngModel]="newPassword()"
+                (ngModelChange)="newPassword.set($event)"
+                placeholder="Enter password"
+                required>
+            </div>
+
+            <div class="form-group">
+              <label>Age (Optional)</label>
+              <input
+                type="number"
+                name="newAge"
+                [ngModel]="newAge()"
+                (ngModelChange)="newAge.set($event)"
+                placeholder="Enter age">
+            </div>
+
+            <div class="form-group">
+              <label>Account Role</label>
+              <select
+                name="newRole"
+                [ngModel]="newRole()"
+                (ngModelChange)="newRole.set($event)">
+                <option value="USER">Regular User</option>
+                <option value="ADMIN">Administrator</option>
+              </select>
+            </div>
+
+          </div>
+
+          <p class="form-hint">
+            New users are automatically verified and can sign in immediately after creation.
+          </p>
+
+          <div class="form-actions">
+            <button
+              type="button"
+              class="cancel-btn"
+              (click)="closeCreateUser()">
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              class="submit-btn"
+              [disabled]="creatingUser()">
+              {{ creatingUser() ? 'Creating...' : 'Create User' }}
+            </button>
+          </div>
+
+        </form>
+      </section>
+
+    } @else {
+
+      <!-- SEARCH AND FILTERS -->
+      <section class="directory-toolbar">
+
+        <div class="search-box">
+          <span>⌕</span>
+          <input
+            type="text"
+            name="searchUsers"
+            placeholder="Search users..."
+            [ngModel]="searchTerm()"
+            (ngModelChange)="searchTerm.set($event)">
+        </div>
+
+        <div class="filter-buttons">
+
+          <button
+            type="button"
+            [class.active]="selectedRole() === 'ALL' && selectedStatus() === 'ALL'"
+            (click)="selectedRole.set('ALL'); selectedStatus.set('ALL')">
+            All
+          </button>
+
+          <button
+            type="button"
+            [class.active]="selectedRole() === 'ADMIN' && selectedStatus() === 'ALL'"
+            (click)="selectedRole.set('ADMIN'); selectedStatus.set('ALL')">
+            Admins
+          </button>
+
+          <button
+            type="button"
+            [class.active]="selectedRole() === 'USER' && selectedStatus() === 'ALL'"
+            (click)="selectedRole.set('USER'); selectedStatus.set('ALL')">
+            Users
+          </button>
+
+          <button
+            type="button"
+            [class.active]="selectedStatus() === 'ACTIVE'"
+            (click)="selectedRole.set('ALL'); selectedStatus.set('ACTIVE')">
+            Active
+          </button>
+
+          <button
+            type="button"
+            [class.active]="selectedStatus() === 'DISABLED'"
+            (click)="selectedRole.set('ALL'); selectedStatus.set('DISABLED')">
+            Disabled
+          </button>
+
+        </div>
+      </section>
+
+      <!-- USER TABLE -->
+      <section class="users-table-section">
+
+        @if (loading()) {
+
+          <div class="loading-state">
+            Loading users...
+          </div>
+
+        } @else {
+
+          <div class="table-responsive">
+
+            <table class="users-table">
+
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>User</th>
+                  <th>Status</th>
+                  <th>Role</th>
+                  <th>Joined</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                @for (user of filteredUsers(); track user.id) {
+
+                  <tr>
+
+                    <td class="user-id">#{{ user.id }}</td>
+
+                    <td>
+                      <div class="user-info">
+                        <strong>{{ user.name }}</strong>
+                        <span>{{ user.email }}</span>
+                      </div>
+                    </td>
+
+                    <td>
+                      <span
+                        class="status-badge"
+                        [class.active-status]="user.isActive"
+                        [class.inactive-status]="!user.isActive">
+                        {{ user.isActive ? 'Active' : 'Disabled' }}
+                      </span>
+                    </td>
+
+                    <td>
+                      <span
+                        class="role-badge"
+                        [class.admin-role]="user.role === 'ADMIN'">
+                        {{ user.role }}
+                      </span>
+                    </td>
+
+                    <td class="joined-date">
+                      {{ user.createdAt | date:'mediumDate' }}
+                    </td>
+
+                    <td>
+                      <div class="action-buttons">
+
+                        <button
+                          type="button"
+                          class="view-action"
+                          (click)="viewUser(user)">
+                          View
+                        </button>
+
+                        <button
+                          type="button"
+                          class="edit-action"
+                          (click)="openEditUser(user)">
+                          Edit
+                        </button>
+
+                        <button
+                          type="button"
+                          class="toggle-action"
+                          (click)="toggleUserStatus(user)">
+                          {{ user.isActive ? 'Disable' : 'Enable' }}
+                        </button>
+
+                        <button
+                          type="button"
+                          class="delete-action"
+                          (click)="deleteUser(user)">
+                          Delete
+                        </button>
+
+                      </div>
+                    </td>
+
+                  </tr>
+
+                } @empty {
+
+                  <tr>
+                    <td colspan="6" class="empty-state">
+                      No users found.
+                    </td>
+                  </tr>
+
+                }
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        }
+
+      </section>
+    }
+  </section>
+</main>
+
+<!-- USER DETAILS MODAL -->
+@if (selectedUser()) {
+
+  <div class="modal-backdrop" (click)="closeUserDetails()">
+
+    <section class="modal-card" (click)="$event.stopPropagation()">
+
+      <header class="modal-header">
+        <div>
+          <h2>User Details</h2>
+          <p>Account information and details.</p>
+        </div>
+
+        <button
+          type="button"
+          class="close-modal-btn"
+          (click)="closeUserDetails()">
+          ×
+        </button>
+      </header>
+
+      <div class="details-content">
+        <p><strong>ID:</strong> #{{ selectedUser()!.id }}</p>
+        <p><strong>Name:</strong> {{ selectedUser()!.name }}</p>
+        <p><strong>Email:</strong> {{ selectedUser()!.email }}</p>
+        <p><strong>Role:</strong> {{ selectedUser()!.role }}</p>
+        <p><strong>Status:</strong> {{ selectedUser()!.isActive ? 'Active' : 'Disabled' }}</p>
+        <p><strong>Verified:</strong> {{ selectedUser()!.isVerified ? 'Yes' : 'No' }}</p>
+        <p><strong>Joined:</strong> {{ selectedUser()!.createdAt | date:'medium' }}</p>
+        <p><strong>Last Updated:</strong> {{ selectedUser()!.updatedAt | date:'medium' }}</p>
+      </div>
+
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="cancel-btn"
+          (click)="closeUserDetails()">
+          Close
+        </button>
+      </div>
+
+    </section>
+  </div>
+}
+
+<!-- EDIT USER MODAL -->
+@if (editingUser()) {
+
+  <div class="modal-backdrop" (click)="closeEditUser()">
+
+    <section class="modal-card" (click)="$event.stopPropagation()">
+
+      <header class="modal-header">
+        <div>
+          <h2>Edit User</h2>
+          <p>Update account information and role.</p>
+        </div>
+
+        <button
+          type="button"
+          class="close-modal-btn"
+          (click)="closeEditUser()">
+          ×
+        </button>
+      </header>
+
+      <form (ngSubmit)="saveUserChanges()">
+
+        <div class="form-group">
+          <label>Full Name</label>
+          <input
+            type="text"
+            name="editName"
+            [ngModel]="editName()"
+            (ngModelChange)="editName.set($event)"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label>Email Address</label>
+          <input
+            type="email"
+            name="editEmail"
+            [ngModel]="editEmail()"
+            (ngModelChange)="editEmail.set($event)"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label>Age</label>
+          <input
+            type="number"
+            name="editAge"
+            [ngModel]="editAge()"
+            (ngModelChange)="editAge.set($event)">
+        </div>
+
+        <div class="form-group">
+          <label>Account Role</label>
+          <select
+            name="editRole"
+            [ngModel]="editRole()"
+            (ngModelChange)="editRole.set($event)">
+            <option value="USER">Regular User</option>
+            <option value="ADMIN">Administrator</option>
+          </select>
+        </div>
+
+        <div class="modal-footer">
+
+          <button
+            type="button"
+            class="cancel-btn"
+            (click)="closeEditUser()">
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            class="submit-btn"
+            [disabled]="savingEdit()">
+            {{ savingEdit() ? 'Saving...' : 'Save Changes' }}
+          </button>
+
+        </div>
+
+      </form>
+
+    </section>
+  </div>
+}
+```

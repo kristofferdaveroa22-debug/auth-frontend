@@ -1,0 +1,131 @@
+
+<div class="admin-layout">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <h2>AdminPanel</h2>
+      <span>Management System</span>
+    </div>
+
+    <nav>
+      <a routerLink="/admin/dashboard" routerLinkActive="active">
+        <span>▦</span> Dashboard
+      </a>
+
+      <a routerLink="/admin/users" routerLinkActive="active">
+        <span>♙</span> User Management
+      </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <span>Administrator</span>
+      <button type="button" (click)="logout()">Logout</button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+
+    <header class="topbar">
+      <div>
+        <h1>Dashboard Overview</h1>
+        <p>Welcome to your administration panel.</p>
+      </div>
+
+      <span class="admin-badge">ADMIN</span>
+    </header>
+
+    @if (isLoading()) {
+      <div class="loading-message">
+        Loading dashboard statistics...
+      </div>
+    }
+
+    @if (errorMessage()) {
+      <div class="error-message">
+        {{ errorMessage() }}
+
+        <button type="button" (click)="loadStatistics()">
+          Try Again
+        </button>
+      </div>
+    }
+
+    @if (!isLoading() && !errorMessage()) {
+
+      <section class="stats-grid">
+
+        <div class="stat-card">
+          <div class="stat-icon users-icon">♙</div>
+          <div>
+            <p>Total Users</p>
+            <h2>{{ statistics().totalUsers }}</h2>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon active-icon">✓</div>
+          <div>
+            <p>Active Users</p>
+            <h2>{{ statistics().activeUsers }}</h2>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon inactive-icon">!</div>
+          <div>
+            <p>Inactive Users</p>
+            <h2>{{ statistics().inactiveUsers }}</h2>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon verified-icon">✉</div>
+          <div>
+            <p>Verified Users</p>
+            <h2>{{ statistics().verifiedUsers }}</h2>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon unverified-icon">?</div>
+          <div>
+            <p>Unverified Users</p>
+            <h2>{{ statistics().unverifiedUsers }}</h2>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon admin-icon">♛</div>
+          <div>
+            <p>Admin Accounts</p>
+            <h2>{{ statistics().adminUsers }}</h2>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon regular-icon">♧</div>
+          <div>
+            <p>Regular Accounts</p>
+            <h2>{{ statistics().regularUsers }}</h2>
+          </div>
+        </div>
+
+      </section>
+    }
+
+    <section class="welcome-card">
+      <h2>Welcome, Administrator!</h2>
+
+      <p>
+        Manage your users, monitor account activity, and oversee
+        your system from one place.
+      </p>
+
+      <a routerLink="/admin/users" class="manage-btn">
+        Manage Users →
+      </a>
+    </section>
+
+  </main>
+
+</div>

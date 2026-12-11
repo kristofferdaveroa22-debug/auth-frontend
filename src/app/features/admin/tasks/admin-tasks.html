@@ -1,0 +1,242 @@
+
+<div class="tasks-container">
+
+  <!-- NAVIGATION -->
+  <nav class="navigation">
+    <span class="brand">Task Management</span>
+
+    <div class="nav-links">
+      <a routerLink="/overview">Overview</a>
+      <a routerLink="/dashboard">Tasks</a>
+      <a routerLink="/admin/users">User Management</a>
+    </div>
+
+    <div class="account-actions">
+      <span>Admin</span>
+    </div>
+  </nav>
+
+  <!-- PAGE HEADER -->
+  <header class="page-header">
+    <div>
+      <h1>All Tasks</h1>
+      <p>Manage and monitor tasks from all users.</p>
+    </div>
+
+    <button class="refresh-btn" (click)="loadTasks()">
+      ↻ Refresh
+    </button>
+  </header>
+
+  <!-- SUCCESS MESSAGE -->
+  <div class="alert success" *ngIf="successMessage">
+    ✓ {{ successMessage }}
+    <button (click)="successMessage = ''">×</button>
+  </div>
+
+  <!-- ERROR MESSAGE -->
+  <div class="alert error" *ngIf="errorMessage">
+    ⚠ {{ errorMessage }}
+    <button (click)="errorMessage = ''">×</button>
+  </div>
+
+  <!-- STATISTICS -->
+  <section class="stats-grid">
+    <div class="stat-card">
+      <span class="stat-label">Total Tasks</span>
+      <h2>{{ totalTasks }}</h2>
+    </div>
+
+    <div class="stat-card pending">
+      <span class="stat-label">Pending</span>
+      <h2>{{ pendingTasks }}</h2>
+    </div>
+
+    <div class="stat-card done">
+      <span class="stat-label">Done</span>
+      <h2>{{ doneTasks }}</h2>
+    </div>
+
+    <div class="stat-card disabled">
+      <span class="stat-label">Disabled</span>
+      <h2>{{ disabledTasks }}</h2>
+    </div>
+  </section>
+
+  <!-- TASK MANAGEMENT -->
+  <section class="task-panel">
+
+    <div class="panel-header">
+      <div>
+        <h2>Task Management</h2>
+        <p>View and manage all registered users' tasks.</p>
+      </div>
+    </div>
+
+    <!-- SEARCH -->
+    <div class="search-container">
+      <input
+        type="text"
+        placeholder="Search task, description, owner..."
+        [(ngModel)]="searchText">
+    </div>
+
+    <!-- STATUS FILTERS -->
+    <div class="filter-tabs">
+      <button
+        [class.active]="activeFilter === 'All'"
+        (click)="activeFilter = 'All'">
+        All
+      </button>
+
+      <button
+        [class.active]="activeFilter === 'Pending'"
+        (click)="activeFilter = 'Pending'">
+        Pending
+      </button>
+
+      <button
+        [class.active]="activeFilter === 'Done'"
+        (click)="activeFilter = 'Done'">
+        Done
+      </button>
+    </div>
+
+    <!-- DROPDOWN FILTERS -->
+    <div class="filters">
+
+      <select [(ngModel)]="selectedPriority">
+        <option>All Priorities</option>
+        <option>High</option>
+        <option>Medium</option>
+        <option>Low</option>
+      </select>
+
+      <select [(ngModel)]="selectedUser">
+        <option>All Users</option>
+        <option *ngFor="let user of users" [value]="user">
+          {{ user }}
+        </option>
+      </select>
+
+      <select [(ngModel)]="selectedState">
+        <option>All States</option>
+        <option>Active Only</option>
+        <option>Disabled Only</option>
+      </select>
+
+    </div>
+
+    <!-- LOADING -->
+    <div class="loading" *ngIf="loading">
+      Loading tasks...
+    </div>
+
+    <!-- TASK TABLE -->
+    <div class="table-wrapper" *ngIf="!loading">
+
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Task</th>
+            <th>Assignee</th>
+            <th>Owner</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Due Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let task of filteredTasks">
+
+            <td>#{{ task.id }}</td>
+
+            <td>
+              <div class="task-title">
+                {{ task.title }}
+              </div>
+              <small>{{ task.description }}</small>
+            </td>
+
+            <td>{{ task.assignedTo || 'Unassigned' }}</td>
+
+            <td>
+              <div class="owner-name">
+                {{ task.user?.name || 'Unknown' }}
+              </div>
+              <small>{{ task.user?.email || '' }}</small>
+            </td>
+
+            <td>
+              <span
+                class="priority-badge"
+                [ngClass]="task.priority.toLowerCase()">
+                {{ task.priority }}
+              </span>
+            </td>
+
+            <td>
+              <span
+                class="status-badge"
+                [ngClass]="task.status.toLowerCase()">
+                {{ task.status }}
+              </span>
+
+              <span
+                class="disabled-label"
+                *ngIf="task.disabled">
+                Disabled
+              </span>
+            </td>
+
+            <td>{{ task.dueDate | date:'MMM d, y' }}</td>
+
+            <td>
+              <div class="action-buttons">
+
+                <button
+                  class="status-btn"
+                  [disabled]="task.disabled"
+                  (click)="changeStatus(task)">
+                  {{ task.status === 'Pending' ? 'Mark Done' : 'Reopen' }}
+                </button>
+
+                <button
+                  class="disable-btn"
+                  (click)="toggleDisabled(task)">
+                  {{ task.disabled ? 'Enable' : 'Disable' }}
+                </button>
+
+                <button
+                  class="delete-btn"
+                  (click)="deleteTask(task)">
+                  Delete
+                </button>
+
+              </div>
+            </td>
+
+          </tr>
+
+          <tr *ngIf="filteredTasks.length === 0">
+            <td colspan="8" class="empty-state">
+              No tasks found.
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+
+    </div>
+
+    <div class="table-footer" *ngIf="!loading">
+      Showing {{ filteredTasks.length }} of {{ totalTasks }} tasks
+    </div>
+
+  </section>
+
+</div>

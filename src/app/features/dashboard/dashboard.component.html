@@ -1,36 +1,438 @@
-<div class="dashboard">
-   <header class="dashboard-header">
-       <h1>Dashboard</h1>
-      
-       @if (currentUser(); as user) {
-           <div class="user-info">
-               <span>Welcome, {{ user.name }}!</span>
-               <button (click)="logout()" class="btn btn-secondary">
-                   Logout
-               </button>
-           </div>
-       }
-   </header>
 
+<div class="tasks-container">
 
-   <main class="dashboard-content">
-       <div class="welcome-card">
-           <h2>Welcome to Your Dashboard</h2>
-           @if (currentUser(); as user) {
-               <p>You are logged in as <strong>{{ user.email }}</strong></p>
-               <p>Account created: {{ user.createdAt | date:'medium' }}</p>
-           }
-       </div>
+  <!-- NAVIGATION -->
+  <nav class="navigation">
+    <span class="brand">Dashboard</span>
 
+    <a routerLink="/overview">Overview</a>
+    <a routerLink="/dashboard" class="active">Tasks</a>
 
-       <div class="info-card">
-           <h3>Your Authentication Status</h3>
-           <ul>
-               <li>✓ JWT Token stored securely</li>
-               <li>✓ Email verified</li>
-               <li>✓ Protected routes working</li>
-               <li>✓ Automatic token attachment</li>
-           </ul>
-       </div>
-   </main>
+    <a
+      *ngIf="isAdmin"
+      routerLink="/admin/users">
+      User Management
+    </a>
+
+    <div class="account-actions">
+      <span>{{ userName }}</span>
+
+      <button
+        type="button"
+        class="logout-btn"
+        (click)="logout()">
+        Logout
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="tasks-content">
+
+    <!-- TASKS HEADER -->
+    <div class="card-heading">
+      <div class="heading-info">
+
+        <h1>{{ isAdmin ? 'All Tasks' : 'My Tasks' }}</h1>
+
+        <p class="task-counts">
+          {{ totalTasks }} total ·
+          {{ pendingTasks }} Pending ·
+          {{ doneTasks }} Done ·
+          {{ disabledTasks }} Disabled
+        </p>
+
+        <div class="success-message" *ngIf="successMessage">
+          <span>✓ {{ successMessage }}</span>
+          <button
+            type="button"
+            (click)="successMessage = ''">
+            ×
+          </button>
+        </div>
+
+        <div class="error-message" *ngIf="errorMessage">
+          <span>⚠ {{ errorMessage }}</span>
+          <button
+            type="button"
+            (click)="errorMessage = ''">
+            ×
+          </button>
+        </div>
+
+      </div>
+
+      <!-- HEADER ACTIONS -->
+      <div class="heading-actions">
+
+        <button
+          type="button"
+          class="primary-btn"
+          (click)="openNewTask()">
+          + New Task
+        </button>
+
+        <button
+          type="button"
+          class="secondary-btn"
+          (click)="summarizeTasks()"
+          [disabled]="totalTasks === 0">
+          ✨ Summarize with AI
+        </button>
+
+        <button
+          type="button"
+          class="secondary-btn"
+          (click)="refreshTasks()">
+          Refresh
+        </button>
+
+      </div>
+    </div>
+
+    <!-- CREATE / EDIT TASK FORM -->
+    <div class="inline-task-form" *ngIf="showTaskForm">
+
+      <h2>
+        {{ editingTaskId !== null ? 'Edit Task' : 'Create New Task' }}
+      </h2>
+
+      <form (ngSubmit)="saveTask()">
+
+        <div class="task-form-row">
+
+          <div class="form-group">
+            <label>Title</label>
+            <input
+              type="text"
+              [(ngModel)]="newTask.title"
+              name="title"
+              required
+              placeholder="Enter task title">
+          </div>
+
+          <div class="form-group">
+            <label>Priority</label>
+            <select
+              [(ngModel)]="newTask.priority"
+              name="priority">
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Due Date (optional)</label>
+            <input
+              type="date"
+              [(ngModel)]="newTask.dueDate"
+              name="dueDate">
+          </div>
+
+        </div>
+
+        <div class="form-group description-group">
+          <label>Description (optional)</label>
+          <textarea
+            [(ngModel)]="newTask.description"
+            name="description"
+            placeholder="Enter task description...">
+          </textarea>
+        </div>
+
+        <div class="form-group assign-group">
+          <label>Assign To (optional)</label>
+          <input
+            type="text"
+            [(ngModel)]="newTask.assignedTo"
+            name="assignedTo"
+            placeholder="Enter assignee">
+        </div>
+
+        <div class="inline-form-actions">
+
+          <button type="submit" class="primary-btn">
+            {{ editingTaskId !== null ? 'Save Changes' : 'Create Task' }}
+          </button>
+
+          <button
+            type="button"
+            class="secondary-btn"
+            (click)="closeTaskForm()">
+            Cancel
+          </button>
+
+        </div>
+      </form>
+    </div>
+
+    <!-- SEARCH AND FILTERS -->
+    <div class="filter-row">
+
+      <input
+        type="search"
+        class="search-input"
+        placeholder="Search tasks, descriptions or owners..."
+        name="taskSearch"
+        autocomplete="off"
+        [(ngModel)]="searchText">
+
+      <div class="filter-actions">
+
+        <div class="status-filters">
+
+          <button
+            type="button"
+            [class.selected]="activeFilter === 'All'"
+            (click)="activeFilter = 'All'">
+            All
+          </button>
+
+          <button
+            type="button"
+            [class.selected]="activeFilter === 'Pending'"
+            (click)="activeFilter = 'Pending'">
+            Pending
+          </button>
+
+          <button
+            type="button"
+            [class.selected]="activeFilter === 'Done'"
+            (click)="activeFilter = 'Done'">
+            Done
+          </button>
+
+        </div>
+
+        <select
+          name="priorityFilter"
+          [(ngModel)]="selectedPriority">
+          <option value="All Priorities">All Priorities</option>
+          <option value="Low">Low</option>
+          <option value="Medium">Medium</option>
+          <option value="High">High</option>
+        </select>
+
+      </div>
+    </div>
+
+    <!-- AI SUMMARY REPORT -->
+    <div class="ai-popup-container" *ngIf="showSummary">
+
+      <div class="ai-report-card">
+
+        <div class="ai-report-header">
+
+          <div class="ai-report-title">
+
+            <div class="ai-icon">✨</div>
+
+            <div>
+              <h2>
+                {{ isAdmin ? 'All Users Task Summary' : 'My Task Summary' }}
+              </h2>
+
+              <p class="ai-model-info">
+                {{ totalTasks }} tasks · {{ currentSummaryTime }}
+              </p>
+            </div>
+
+          </div>
+
+          <div class="ai-report-actions">
+
+            <button
+              type="button"
+              class="ai-refresh-btn"
+              (click)="summarizeTasks()">
+              ↻ Refresh Summary
+            </button>
+
+            <button
+              type="button"
+              class="ai-dismiss-btn"
+              (click)="showSummary = false">
+              Dismiss
+            </button>
+
+          </div>
+        </div>
+
+        <!-- OVERVIEW -->
+        <div class="ai-report-section">
+
+          <div class="ai-section-heading">
+            <span class="ai-section-icon">📊</span>
+            <h3>Overview</h3>
+          </div>
+
+          <p>{{ summaryText }}</p>
+
+        </div>
+
+        <!-- PRIORITY FOCUS -->
+        <div class="ai-report-section">
+
+          <div class="ai-section-heading">
+            <span class="ai-section-icon">🎯</span>
+            <h3>Priority Focus</h3>
+          </div>
+
+          <ul *ngIf="tasks.some(task => ownsTask(task) && !task.disabled && task.priority === 'High')">
+
+            <ng-container *ngFor="let task of tasks">
+
+              <li *ngIf="ownsTask(task) && !task.disabled && task.priority === 'High'">
+
+                <strong>{{ task.title }}</strong>
+                ({{ task.priority }}, {{ task.status }})
+
+                <span *ngIf="task.dueDate">
+                  — Due {{ task.dueDate }}
+                </span>
+
+                <span *ngIf="isAdmin">
+                  — Owner: {{ task.user?.name || 'Unknown User' }}
+                </span>
+
+              </li>
+
+            </ng-container>
+
+          </ul>
+
+          <p *ngIf="!tasks.some(task => ownsTask(task) && !task.disabled && task.priority === 'High')">
+            No high-priority tasks at the moment.
+          </p>
+
+        </div>
+
+        <!-- NEXT-STEP IDEAS -->
+        <div class="ai-report-section">
+
+          <div class="ai-section-heading">
+            <span class="ai-section-icon">💡</span>
+            <h3>Next-Step Ideas</h3>
+          </div>
+
+          <ul>
+            <li>Focus on completing pending tasks.</li>
+            <li>Prioritize high-priority tasks first.</li>
+            <li>Review upcoming due dates to avoid delays.</li>
+            <li>Break larger tasks into smaller steps.</li>
+          </ul>
+
+        </div>
+
+        <div class="ai-report-footer">
+          <span>Generated task report</span>
+          <span>AI Assistant</span>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div
+      class="empty-state"
+      *ngIf="filteredTasks.length === 0">
+      No tasks found.
+    </div>
+
+    <!-- TASK LIST -->
+    <div
+      class="task-list"
+      *ngIf="filteredTasks.length > 0">
+
+      <div
+        class="task-item"
+        *ngFor="let task of filteredTasks">
+
+        <div class="task-information">
+
+          <h3>{{ task.title }}</h3>
+
+          <p *ngIf="task.description">
+            {{ task.description }}
+          </p>
+
+          <div class="task-details">
+
+            <span [class]="'priority ' + task.priority.toLowerCase()">
+              {{ task.priority }}
+            </span>
+
+            <span>{{ task.status }}</span>
+
+            <span *ngIf="task.disabled">
+              Disabled
+            </span>
+
+            <span *ngIf="task.dueDate">
+              Due: {{ task.dueDate }}
+            </span>
+
+            <span *ngIf="task.assignedTo">
+              Assigned to: {{ task.assignedTo }}
+            </span>
+
+            <!-- ADMIN ONLY: TASK OWNER -->
+            <span *ngIf="isAdmin">
+              Owner: {{ task.user?.name || 'Unknown User' }}
+            </span>
+
+            <span *ngIf="isAdmin && task.user?.email">
+              {{ task.user?.email }}
+            </span>
+
+          </div>
+        </div>
+
+        <!-- TASK ACTIONS -->
+        <div class="task-actions">
+
+          <button
+            type="button"
+            *ngIf="task.status === 'Pending'"
+            [disabled]="task.disabled"
+            (click)="toggleStatus(task)">
+            Mark Done
+          </button>
+
+          <button
+            type="button"
+            *ngIf="task.status === 'Done'"
+            [disabled]="task.disabled"
+            (click)="toggleStatus(task)">
+            Reopen
+          </button>
+
+          <button
+            type="button"
+            [disabled]="task.disabled && !isAdmin"
+            (click)="editTask(task)">
+            Edit
+          </button>
+
+          <button
+            type="button"
+            *ngIf="isAdmin"
+            (click)="disableTask(task)">
+            {{ task.disabled ? 'Disabled' : 'Disable' }}
+          </button>
+
+          <button
+            type="button"
+            *ngIf="isAdmin"
+            (click)="removeTask(task)">
+            Delete
+          </button>
+
+        </div>
+
+      </div>
+    </div>
+
+  </main>
 </div>

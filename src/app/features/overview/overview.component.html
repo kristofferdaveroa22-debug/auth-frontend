@@ -1,0 +1,130 @@
+
+<div class="overview-container">
+
+  <!-- NAVIGATION -->
+  <nav class="navigation">
+    <span class="brand">Dashboard</span>
+
+    <a routerLink="/overview" class="active">Overview</a>
+    <a routerLink="/dashboard">Tasks</a>
+
+    <!-- ADMIN ONLY -->
+    <a
+      *ngIf="displayUser()?.role?.toUpperCase() === 'ADMIN'"
+      routerLink="/admin/users">
+      User Management
+    </a>
+
+    <div class="account-actions">
+      <span>{{ displayUser()?.email }}</span>
+
+      <button
+        type="button"
+        class="logout-btn"
+        (click)="logout()">
+        Logout
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="overview-content">
+
+    <h1>Welcome to Your Dashboard</h1>
+
+    <p>
+      You are logged in as
+      <strong>{{ displayUser()?.email }}</strong>
+    </p>
+
+    <!-- ACCOUNT DETAILS -->
+    <div class="account-details">
+      <p>
+        Role:
+        <strong>
+          {{ displayUser()?.role?.toUpperCase() === 'ADMIN' ? 'Admin' : 'User' }}
+        </strong>
+      </p>
+
+      <p>
+        Age:
+        <strong>{{ displayUser()?.age ?? 'Not provided' }}</strong>
+      </p>
+
+      <p>
+        Account created:
+        <strong>{{ displayUser()?.createdAt | date:'medium' }}</strong>
+      </p>
+    </div>
+
+    <!-- ACTION BUTTONS -->
+    <div class="actions">
+
+      <button
+        type="button"
+        class="primary-button"
+        (click)="openTasks()">
+        Open Tasks
+      </button>
+
+      <button
+        type="button"
+        class="secondary-button"
+        (click)="verifySession()"
+        [disabled]="isVerifying()">
+        {{ isVerifying() ? 'Verifying...' : 'Verify Session (/api/auth/me)' }}
+      </button>
+
+      <!-- ADMIN ONLY -->
+      <button
+        *ngIf="displayUser()?.role?.toUpperCase() === 'ADMIN'"
+        type="button"
+        class="secondary-button"
+        (click)="openUserManagement()">
+        Manage Users
+      </button>
+
+    </div>
+
+    <!-- SESSION MESSAGES -->
+    <p class="success-message" *ngIf="sessionMessage()">
+      ✓ {{ sessionMessage() }}
+    </p>
+
+    <p class="error-message" *ngIf="sessionError()">
+      {{ sessionError() }}
+    </p>
+
+    <!-- AUTHENTICATION STATUS -->
+    <section class="status-section">
+      <h2>Your Authentication Status</h2>
+
+      <ul>
+        <li>
+          <span [class.success]="!!token()">
+            {{ token() ? '✓' : '✗' }}
+          </span>
+          JWT Token stored in reactive Signal memory
+        </li>
+
+        <li>
+          <span [class.success]="!!displayUser()?.isVerified">
+            {{ displayUser()?.isVerified ? '✓' : '✗' }}
+          </span>
+          Email {{ displayUser()?.isVerified ? 'verified' : 'not verified' }}
+        </li>
+
+        <li>
+          <span class="success">✓</span>
+          Protected routes enforced by Auth & Admin Guards
+        </li>
+
+        <li>
+          <span class="success">✓</span>
+          Automatic Bearer token attachment via Interceptor
+        </li>
+      </ul>
+    </section>
+
+  </main>
+</div>
